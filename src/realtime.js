@@ -5,25 +5,36 @@ export class RealtimeTranslator {
   // gpt-realtime-translate translates continuously: no turn detection, no
   // response cycle, no voice selection. The source language is detected
   // automatically; only the target language is configured.
-  constructor({ apiKey, inputStream, outputElement, monitorElement, targetLanguage, noiseReduction = "near", onState, onTranscript, onActivity, onError, onDisconnect, onOutputTrack, exchangeSdp }) {
+  constructor({ apiKey, inputStream, outputElement, monitorElement, targetLanguage, noiseReduction = "near", onState, onTranscript, onActivity, onError, onEventType, onDisconnect, onOutputTrack, exchangeSdp }) {
     this.apiKey = apiKey;
     this.inputStream = inputStream;
     this.outputElement = outputElement;
     this.monitorElement = monitorElement;
     this.targetLanguage = targetLanguage;
-    // near_field suits a close microphone; far_field suits conference/tab audio.
-    this.noiseReduction = noiseReduction === "far" ? "far_field" : "near_field";
+    // "near" suits a close microphone; "far" suits distant microphones; "off"
+    // suits conference/tab audio, which is already a clean processed mix and
+    // can lose short utterances if noise reduction is applied on top of it.
+    this.noiseReduction = noiseReduction;
     this.onState = onState || (() => {});
     this.onTranscript = onTranscript || (() => {});
     // Fires on every output transcript delta: a reliable real-time signal
     // that the translation is being spoken, independent of WebAudio taps.
     this.onActivity = onActivity || (() => {});
     this.onError = onError || (() => {});
+    // Diagnostic: fires once per distinct data-channel event type, with the
+    // payload field names, so unexpected event schemas become visible.
+    this.onEventType = onEventType || (() => {});
+    this.seenEventTypes = new Set();
     this.onDisconnect = onDisconnect || (() => {});
     this.onOutputTrack = onOutputTrack || (() => {});
     this.exchangeSdp = exchangeSdp || null;
-    this.sourceBuffer = "";
-    this.translatedBuffer = "";
+    // Streaming utterance buffers: the translations model streams transcript
+    // deltas and delimits utterances with output_audio_buffer events; it does
+    // not reliably send .done events, so utterances are finalized on buffer
+    // boundaries or after a short pause in deltas.
+    this.sourceText = "";
+    this.translatedText = "";
+    this.finalizeTimer = null;
     this.pc = null;
     this.dataChannel = null;
     this.closedByUser = false;
@@ -67,25 +78,34 @@ export class RealtimeTranslator {
     dc.onmessage = (message) => {
       try {
         const event = JSON.parse(message.data);
+        if (event.type && !this.seenEventTypes.has(event.type)) {
+          this.seenEventTypes.add(event.type);
+          this.onEventType?.(event.type, Object.keys(event).filter((key) => key !== "type").join(","));
+        }
         if (event.type === "error") {
           this.onError?.(event.error?.message || "Unknown realtime error");
         }
+        if (event.type === "output_audio_buffer.started") {
+          // A new utterance begins: flush whatever was pending.
+          this.finalizeUtterance();
+        }
+        if (event.type === "output_audio_buffer.stopped") {
+          this.finalizeUtterance();
+        }
         if (event.type === "session.output_transcript.delta") {
-          this.translatedBuffer += event.delta || "";
+          this.translatedText += event.delta || "";
           this.onActivity();
+          this.scheduleFinalize();
         }
         if (event.type === "session.output_transcript.done") {
-          const translated = (event.transcript || this.translatedBuffer).trim();
-          this.translatedBuffer = "";
-          if (translated) this.onTranscript({ source: "", translated });
+          this.finalizeUtterance();
         }
         if (event.type === "session.input_transcript.delta") {
-          this.sourceBuffer += event.delta || "";
+          this.sourceText += event.delta || "";
+          this.scheduleFinalize();
         }
         if (event.type === "session.input_transcript.done") {
-          const source = (event.transcript || this.sourceBuffer).trim();
-          this.sourceBuffer = "";
-          if (source) this.onTranscript({ source, translated: "" });
+          this.finalizeUtterance();
         }
       } catch {}
     };
@@ -96,7 +116,7 @@ export class RealtimeTranslator {
           audio: {
             input: {
               transcription: { model: "gpt-realtime-whisper" },
-              noise_reduction: { type: this.noiseReduction }
+              ...(this.noiseReduction === "off" ? {} : { noise_reduction: { type: this.noiseReduction === "far" ? "far_field" : "near_field" } })
             },
             output: { language: this.targetLanguage }
           }
@@ -127,8 +147,24 @@ export class RealtimeTranslator {
     await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
   }
 
+  scheduleFinalize() {
+    clearTimeout(this.finalizeTimer);
+    this.finalizeTimer = setTimeout(() => this.finalizeUtterance(), 1500);
+  }
+
+  finalizeUtterance() {
+    clearTimeout(this.finalizeTimer);
+    this.finalizeTimer = null;
+    const source = this.sourceText.trim();
+    const translated = this.translatedText.trim();
+    this.sourceText = "";
+    this.translatedText = "";
+    if (source || translated) this.onTranscript({ source, translated });
+  }
+
   close() {
     this.closedByUser = true;
+    clearTimeout(this.finalizeTimer);
     this.dataChannel?.close();
     this.pc?.close();
     this.pc = null;

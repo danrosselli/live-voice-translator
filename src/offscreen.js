@@ -309,7 +309,7 @@ function translatorOptions(settings, mode, outgoing) {
     // Two destinations: the incoming session translates into the language you
     // hear; the outgoing session translates into the participant's language.
     targetLanguage: outgoing ? settings.outgoingLanguage : settings.targetLanguage,
-    noiseReduction: outgoing ? "near" : "far",
+    noiseReduction: outgoing ? "near" : "off",
     onError: (message) => { if (state.active) state = { ...state, error: message }; },
     onTranscript: ({ source, translated }) => {
       // gpt-realtime-translate delivers two transcripts: the original speech
@@ -412,7 +412,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message.type === "ADD_OUTGOING_TRANSCRIPT") {
     if (state.active && message.text) {
-      if (message.language !== "original") state.translatedUtteranceCount += 1;
+      if (message.language !== "original" && message.language !== "debug") state.translatedUtteranceCount += 1;
       addTranscript(tr(activeSettings, "speakerYou"), message.text, message.language || activeSettings.targetLanguage, "you");
     }
     sendResponse({ ok: true });
