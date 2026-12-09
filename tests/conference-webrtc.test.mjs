@@ -21,7 +21,10 @@ assert.equal(background.includes("conferenceCable"), false, "browser conferences
 // gpt-realtime-translate migration: the outgoing route ducks the original
 // microphone instead of muting it, because the model stays silent for speech
 // already in the target language.
-assert.match(contentSource, /DUCK_VOLUME/, "the outgoing route must keep the original voice audible at reduced volume");
+assert.match(contentSource, /originalVoice/, "the original-voice mode must be configurable (translation-only or duck)");
+assert.match(contentSource, /DUCK_ACTIVE_VOLUME/, "the outgoing route must suppress the original voice while the translation plays");
+assert.match(contentSource, /createAnalyser/, "ducking must follow the translated audio level (sidechain), not a static volume");
+assert.match(contentSource, /DUCK_IDLE_VOLUME/, "the original voice must pass through when the model is silent (mixed-language speech)");
 assert.match(contentSource, /live-voice-mixed-output/, "the meeting must receive a mixed track (ducked mic + translation)");
 assert.match(contentSource, /targetLanguage: settings\.targetLanguage/, "the page-side translator must configure only the target language");
 assert.equal(contentSource.includes("outgoingVoice"), false, "voice selection is removed with gpt-realtime-translate");

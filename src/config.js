@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   audioProfile: "solo",
   targetLanguage: "en",
   mediaTargetLanguage: "pt",
+  originalVoice: "mute",
   outgoingDeviceId: "default",
   incomingDeviceId: "default",
   monitorLevel: "off",

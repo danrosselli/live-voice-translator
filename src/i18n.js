@@ -26,6 +26,7 @@ const ENGLISH = {
   languageRussian: "Russian", languageEnglish: "English", languageSpanish: "Spanish", languageGerman: "German", languageFrench: "French",
   liveTranscript: "Live transcript", transcriptTemporary: "Temporary", transcriptSaved: "Saved with meeting", transcriptWaitingTitle: "Your conversation will appear here", transcriptWaitingCopy: "Start a meeting to see speech as text in real time.", transcriptListening: "Listening for the first phrase…", transcriptListeningCopy: "Recognized speech will appear here automatically.",
   translationLanguage: "Translation language", translationLanguageHelp: "Everything is translated into this language. The spoken language is detected automatically.", targetLanguageLabel: "Translate into", autoDetect: "Auto-detected", auto: "Auto", noVoiceSelection: "The translated voice adapts to the tone and style of the original speaker.",
+  originalVoice: "Original voice in the meeting", originalVoiceMute: "Translation only", originalVoiceDuck: "Duck original while translating", originalVoiceHelp: "In \"Translation only\" the participant hears just the translated voice. In duck mode your original voice returns whenever the model is silent, which helps in mixed-language conversations.",
   languagePortuguese: "Portuguese", languageJapanese: "Japanese", languageChinese: "Chinese", languageKorean: "Korean", languageHindi: "Hindi", languageIndonesian: "Indonesian", languageVietnamese: "Vietnamese", languageItalian: "Italian"
 };
 
@@ -75,21 +76,25 @@ Object.assign(FRENCH, {
 
 Object.assign(RUSSIAN, {
   translationLanguage: "Язык перевода", translationLanguageHelp: "Всё переводится на этот язык. Язык речи определяется автоматически.", targetLanguageLabel: "Переводить на", autoDetect: "Автоопределение", auto: "Авто", noVoiceSelection: "Голос перевода подстраивается под темп и стиль оригинального спикера.",
+  originalVoice: "Оригинальный голос во встрече", originalVoiceMute: "Только перевод", originalVoiceDuck: "Приглушать оригинал при переводе", originalVoiceHelp: "В режиме «Только перевод» собеседник слышит лишь перевод. В режиме приглушения ваш оригинальный голос возвращается, когда модель молчит, — это помогает при смешанных языках.",
   languageEnglish: "Английский", languagePortuguese: "Португальский", languageSpanish: "Испанский", languageFrench: "Французский", languageJapanese: "Японский", languageRussian: "Русский", languageChinese: "Китайский", languageGerman: "Немецкий", languageKorean: "Корейский", languageHindi: "Хинди", languageIndonesian: "Индонезийский", languageVietnamese: "Вьетнамский", languageItalian: "Итальянский"
 });
 
 Object.assign(SPANISH, {
   translationLanguage: "Idioma de traducción", translationLanguageHelp: "Todo se traduce a este idioma. El idioma hablado se detecta automáticamente.", targetLanguageLabel: "Traducir a", autoDetect: "Detección automática", auto: "Auto", noVoiceSelection: "La voz traducida se adapta al tono y estilo del hablante original.",
+  originalVoice: "Voz original en la reunión", originalVoiceMute: "Solo traducción", originalVoiceDuck: "Atenuar el original al traducir", originalVoiceHelp: "En «Solo traducción» el participante escucha solo la voz traducida. En el modo de atenuación, su voz original regresa cuando el modelo está en silencio, lo que ayuda en conversaciones con idiomas mezclados.",
   languageEnglish: "Inglés", languagePortuguese: "Portugués", languageSpanish: "Español", languageFrench: "Francés", languageJapanese: "Japonés", languageRussian: "Ruso", languageChinese: "Chino", languageGerman: "Alemán", languageKorean: "Coreano", languageHindi: "Hindi", languageIndonesian: "Indonesio", languageVietnamese: "Vietnamita", languageItalian: "Italiano"
 });
 
 Object.assign(GERMAN, {
   translationLanguage: "Übersetzungssprache", translationLanguageHelp: "Alles wird in diese Sprache übersetzt. Die gesprochene Sprache wird automatisch erkannt.", targetLanguageLabel: "Übersetzen in", autoDetect: "Automatisch erkannt", auto: "Auto", noVoiceSelection: "Die übersetzte Stimme passt sich Ton und Stil des ursprünglichen Sprechers an.",
+  originalVoice: "Originalstimme im Meeting", originalVoiceMute: "Nur Übersetzung", originalVoiceDuck: "Original beim Übersetzen abdämpfen", originalVoiceHelp: "Im Modus „Nur Übersetzung“ hört der Teilnehmer nur die übersetzte Stimme. Im Dämpfungsmodus kehrt Ihre Originalstimme zurück, sobald das Modell schweigt — hilfreich bei gemischten Sprachen.",
   languageEnglish: "Englisch", languagePortuguese: "Portugiesisch", languageSpanish: "Spanisch", languageFrench: "Französisch", languageJapanese: "Japanisch", languageRussian: "Russisch", languageChinese: "Chinesisch", languageGerman: "Deutsch", languageKorean: "Koreanisch", languageHindi: "Hindi", languageIndonesian: "Indonesisch", languageVietnamese: "Vietnamesisch", languageItalian: "Italienisch"
 });
 
 Object.assign(FRENCH, {
   translationLanguage: "Langue de traduction", translationLanguageHelp: "Tout est traduit dans cette langue. La langue parlée est détectée automatiquement.", targetLanguageLabel: "Traduire vers", autoDetect: "Détection automatique", auto: "Auto", noVoiceSelection: "La voix traduite s’adapte au ton et au style du locuteur d’origine.",
+  originalVoice: "Voix originale dans la réunion", originalVoiceMute: "Traduction uniquement", originalVoiceDuck: "Atténuer l’original pendant la traduction", originalVoiceHelp: "En « Traduction uniquement », le participant n’entend que la voix traduite. En mode atténuation, votre voix originale revient lorsque le modèle est silencieux, ce qui aide dans les conversations en langues mélangées.",
   languageEnglish: "Anglais", languagePortuguese: "Portugais", languageSpanish: "Espagnol", languageFrench: "Français", languageJapanese: "Japonais", languageRussian: "Russe", languageChinese: "Chinois", languageGerman: "Allemand", languageKorean: "Coréen", languageHindi: "Hindi", languageIndonesian: "Indonésien", languageVietnamese: "Vietnamien", languageItalian: "Italien"
 });
 

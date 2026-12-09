@@ -34,6 +34,7 @@ async function init() {
   ids("api-key").value = settings.apiKey;
   ids("interface-language").value = settings.interfaceLanguage || "en";
   ids("target-language").value = settings.targetLanguage;
+  ids("original-voice").value = settings.originalVoice === "duck" ? "duck" : "mute";
   ids("summary-detail").value = settings.summaryDetail;
   const summarySections = { overview: true, topics: true, decisions: true, tasks: true, deadlines: true, owners: true, questions: true, ...(settings.summarySections || {}) };
   SUMMARY_SECTION_IDS.forEach((section) => { ids(`summary-${section}`).checked = Boolean(summarySections[section]); });
@@ -86,6 +87,7 @@ ids("settings-form").addEventListener("submit", async (event) => {
     apiKey,
     interfaceLanguage: ids("interface-language").value,
     targetLanguage: ids("target-language").value,
+    originalVoice: ids("original-voice").value,
     summaryDetail: ids("summary-detail").value,
     summarySections: Object.fromEntries(SUMMARY_SECTION_IDS.map((section) => [section, ids(`summary-${section}`).checked])),
     speakerDiarization: ids("speaker-diarization").checked,

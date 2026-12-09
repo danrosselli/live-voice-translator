@@ -141,7 +141,10 @@ function setCheck(name, state, copy) {
 async function renderPreflight(settings) {
   setCheck("api", settings.apiKey ? "ok" : "error", settings.apiKey ? t(locale, "configured") : t(locale, "required"));
   const mediaCapture = activeCaptureKind === "media";
-  const permission = mediaCapture ? "not-required" : await microphonePermission();
+  // The side panel's permission query can stay "prompt" even while the
+  // offscreen document is already using the microphone, so an active session
+  // counts as granted.
+  const permission = mediaCapture ? "not-required" : currentState.active ? "granted" : await microphonePermission();
   setCheck("microphone", permission === "not-required" || permission === "granted" ? "ok" : permission === "denied" ? "error" : "warn", permission === "not-required" ? t(locale, "notRequired") : permission === "granted" ? t(locale, "allowed") : permission === "denied" ? t(locale, "error") : t(locale, "connecting"));
   if (mediaCapture) {
     setCheck("route", preparedTabId ? "ok" : "error", preparedTabId ? t(locale, "ready") : t(locale, "required"));

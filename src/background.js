@@ -170,7 +170,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const outgoing = await chrome.tabs.sendMessage(tab.id, {
           type: "CONFERENCE_START_OUTGOING",
           settings: {
-            targetLanguage: settings.targetLanguage
+            targetLanguage: settings.targetLanguage,
+            originalVoice: settings.originalVoice
           }
         });
         if (!outgoing?.ok) throw new Error(outgoing?.error || "CONFERENCE_WEBRTC_ROUTE_FAILED");
