@@ -41,7 +41,8 @@ function friendlyError(error) {
   if (/OpenAI 401|invalid.*key|Incorrect API key/i.test(message)) return t(locale, "keyError");
   if (/OpenAI 429|quota|rate limit/i.test(message)) return t(locale, "quota");
   if (/Requested device not found|NotFoundError/i.test(message)) return t(locale, "deviceMissing");
-  if (/Extension has not been invoked|activeTab permission|TAB_CAPTURE_NOT_PREPARED/i.test(message)) return TAB_ACCESS_HINT[locale] || TAB_ACCESS_HINT.en;
+  if (/Receiving end does not exist|Extension context invalidated/i.test(message)) return RELOAD_TAB_HINT[locale] || RELOAD_TAB_HINT.en;
+  if (/Extension has not been invoked|activeTab permission|TAB_CAPTURE_NOT_PREPARED|Could not prepare tab audio/i.test(message)) return TAB_ACCESS_HINT[locale] || TAB_ACCESS_HINT.en;
   if (/Cannot capture|tabCapture|active tab/i.test(message)) return t(locale, "conferenceTab");
   if (/network|fetch|connection/i.test(message)) return t(locale, "network");
   return message;
@@ -93,6 +94,14 @@ const TAB_ACCESS_HINT = {
   es: "Cierre este panel y ábralo con el icono de Live Voice Translator en la barra de Chrome desde la pestaña del vídeo.",
   de: "Schließen Sie dieses Panel und öffnen Sie es über das Live-Voice-Translator-Symbol in der Chrome-Leiste des Video-Tabs.",
   fr: "Fermez ce panneau et ouvrez-le avec l’icône Live Voice Translator dans la barre Chrome de l’onglet vidéo."
+};
+
+const RELOAD_TAB_HINT = {
+  en: "The meeting tab was loaded with a previous version of the extension. Reload the meeting tab (F5), then click the Live Voice Translator toolbar icon on it again.",
+  ru: "Вкладка встречи была загружена с предыдущей версией расширения. Обновите вкладку встречи (F5) и снова нажмите значок Live Voice Translator на ней.",
+  es: "La pestaña de la reunión se cargó con una versión anterior de la extensión. Recargue la pestaña de la reunión (F5) y vuelva a pulsar el icono de Live Voice Translator en ella.",
+  de: "Der Meeting-Tab wurde mit einer früheren Version der Erweiterung geladen. Laden Sie den Meeting-Tab neu (F5) und klicken Sie erneut auf das Live-Voice-Translator-Symbol.",
+  fr: "L’onglet de la réunion a été chargé avec une version précédente de l’extension. Rechargez l’onglet de la réunion (F5) puis cliquez à nouveau sur l’icône Live Voice Translator."
 };
 
 const MEDIA_TRANSLATION_MODE_HINT = {

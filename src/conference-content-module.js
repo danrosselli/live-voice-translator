@@ -42,11 +42,14 @@ async function exchangeSdp(sdp) {
   return result.answerSdp;
 }
 
-function buildDuckingMixer() {
+async function buildDuckingMixer() {
   mixerContext = new AudioContext();
   const duckGain = mixerContext.createGain();
   duckGain.gain.value = DUCK_VOLUME;
   mixerContext.createMediaStreamSource(microphoneStream).connect(duckGain).connect(mixerContext.destination);
+  // The start click happens in the side panel, not on the page, so the
+  // context may be created suspended and the mixed track would stay silent.
+  await mixerContext.resume().catch(() => {});
   return mixerContext.destination.stream;
 }
 
@@ -85,7 +88,7 @@ async function startOutgoing(settings) {
     });
     outputElement = ensureHiddenAudio(OUTPUT_ELEMENT_ID);
     mixedElement = ensureHiddenAudio(MIXED_ELEMENT_ID);
-    mixedElement.srcObject = buildDuckingMixer();
+    mixedElement.srcObject = await buildDuckingMixer();
     // The meeting receives the ducked mix immediately; translated speech is
     // blended into the same track as soon as the model produces it.
     dispatch("live-voice:translated-track", { elementId: MIXED_ELEMENT_ID });
