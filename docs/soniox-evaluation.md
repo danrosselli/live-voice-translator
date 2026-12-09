@@ -156,7 +156,16 @@ Estimativa: reescrita comparável à migração para `gpt-realtime-translate`,
 concentrada no transporte e no pipeline de TTS. A camada de UI/estado
 (offscreen, popup, histórico) permanece.
 
-## 6. Conclusão
+## 6. Protótipo
+
+Um protótipo funcional e isolado da extensão vive em [`prototype/soniox/`](../prototype/soniox/README.md):
+página única que captura o microfone, transmite PCM 16 kHz para o STT com
+`translation.two_way`, roteia tokens de tradução por idioma para streams do
+TTS (`tts-rt`, 1 conexão multiplexada) e reproduz o áudio traduzido, medindo a
+latência por segmento (1º token de tradução → 1º chunk de áudio). Serve para
+validar qualidade, latência e estabilidade antes de qualquer migração.
+
+## 7. Conclusão
 
 A Soniox resolve **por design** três limitações que sentimos no
 `gpt-realtime-translate`: bidirecionalidade nativa (`two_way`), transcrição

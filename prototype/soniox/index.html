@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Protótipo Soniox — Tradução de fala bidirecional</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.5 system-ui, sans-serif; background: #0e1116; color: #e6e9ef; padding: 24px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { color: #8b93a3; margin: 0 0 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    label { display: block; font-size: 12px; color: #8b93a3; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #2a3140; background: #161b24; color: #e6e9ef; }
+    button { padding: 10px 18px; border-radius: 8px; border: 0; font-weight: 600; cursor: pointer; }
+    #start { background: #2f9e63; color: #fff; }
+    #stop { background: #b3423f; color: #fff; }
+    button:disabled { opacity: .45; cursor: default; }
+    .row { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; }
+    .status { font-size: 13px; color: #8b93a3; }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .card { background: #161b24; border: 1px solid #2a3140; border-radius: 10px; padding: 12px 14px; min-height: 90px; }
+    .card h3 { margin: 0 0 6px; font-size: 13px; color: #8b93a3; text-transform: uppercase; letter-spacing: .04em; }
+    .card .original { color: #cfd6e4; }
+    .card .translation { color: #6fd39a; }
+    .history, .log { background: #161b24; border: 1px solid #2a3140; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; max-height: 260px; overflow-y: auto; }
+    .history p { margin: 4px 0; }
+    .history .tag { color: #8b93a3; font-size: 12px; margin-right: 6px; }
+    .log { font-family: ui-monospace, monospace; font-size: 12px; color: #9aa3b5; max-height: 200px; }
+    .log div { white-space: pre-wrap; word-break: break-all; }
+    .metrics { font-variant-numeric: tabular-nums; }
+    .metrics b { color: #6fd39a; }
+    .warn { color: #e0b45c; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Protótipo Soniox — tradução bidirecional de fala</h1>
+  <p class="sub">STT <code>stt-rt</code> com <code>translation.two_way</code> + TTS <code>tts-rt</code> em streaming. Prova de conceito isolada — não altera a extensão.</p>
+
+  <div class="grid">
+    <div><label>API key (Soniox Console)</label><input id="api-key" type="password" placeholder="snx_…"></div>
+    <div><label>Idioma A</label><select id="lang-a"><option value="pt" selected>Português (pt)</option><option value="en">Inglês (en)</option><option value="es">Espanhol (es)</option><option value="ru">Russo (ru)</option></select></div>
+    <div><label>Idioma B</label><select id="lang-b"><option value="en" selected>Inglês (en)</option><option value="pt">Português (pt)</option><option value="es">Espanhol (es)</option><option value="ru">Russo (ru)</option></select></div>
+    <div><label>Voz TTS (A)</label><input id="voice-a" value="Daniel" placeholder="nome da voz"></div>
+    <div><label>Voz TTS (B)</label><input id="voice-b" value="Daniel" placeholder="nome da voz"></div>
+  </div>
+
+  <div class="row">
+    <button id="start">Iniciar</button>
+    <button id="stop" disabled>Parar</button>
+    <span class="status" id="status">Parado</span>
+  </div>
+
+  <div class="cards">
+    <div class="card"><h3 id="label-a">Idioma A</h3><div class="original" id="orig-a">—</div><div class="translation" id="trans-a"></div></div>
+    <div class="card"><h3 id="label-b">Idioma B</h3><div class="original" id="orig-b">—</div><div class="translation" id="trans-b"></div></div>
+  </div>
+
+  <div class="history metrics" id="metrics"><strong>Métricas de latência</strong> <span id="metric-summary"></span><div id="metric-list"></div></div>
+  <div class="history" id="history"></div>
+  <p class="warn">Use fones de ouvido — o microfone captura a tradução tocada nos alto-falantes. A API key fica apenas nesta página (localStorage) e vai direto à Soniox.</p>
+  <div class="log" id="log"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
