@@ -19,9 +19,10 @@ English
 ## Detailed description
 
 Speak naturally with people who use another language during browser-based
-meetings. Live Voice Translator translates both sides of the conversation in
-real time: you speak in your language, the other participant hears a translated
-voice, and their reply is translated back for you.
+meetings. Live Voice Translator translates the conversation in real time with
+OpenAI's dedicated gpt-realtime-translate model: the spoken language is detected
+automatically and everything is translated continuously into the language you
+choose — no turn-taking delays.
 
 Designed for multilingual calls in Google Meet, Zoom Web, and Yandex Telemost.
 Use it for international sales calls, customer interviews, remote-team
@@ -35,7 +36,8 @@ Key features:
 - Live speaker-labelled transcript in a Chrome side panel
 - Structured meeting notes with decisions, tasks, deadlines, and questions
 - Translation, Notes, Translation + Notes, and Transcript modes
-- English, Russian, Spanish, German, and French language choices
+- 13 output languages with automatic source-language detection (English and Portuguese first)
+- Dual transcripts: the original speech and its translation side by side
 - Local meeting history with search, deletion, and Markdown export
 - No developer-operated backend, analytics, or advertising
 

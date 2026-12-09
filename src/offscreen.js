@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS } from "./config.js";
-import { t } from "./i18n.js";
+import { languageName, t } from "./i18n.js";
 import { RealtimeTranslator } from "./realtime.js";
 
 const incomingOutput = document.querySelector("#incoming-output");
@@ -31,11 +31,12 @@ const MODES = {
 const MAX_LIVE_TRANSCRIPT_ITEMS = 40;
 
 const SUMMARY_SECTION_TITLES = {
-  Russian: ["Краткое содержание", "Основные темы", "Принятые решения", "Задачи", "Дедлайны", "Ответственные", "Открытые вопросы"],
-  English: ["Overview", "Key topics", "Decisions", "Tasks", "Deadlines", "Owners", "Open questions"],
-  Spanish: ["Resumen", "Temas clave", "Decisiones", "Tareas", "Fechas límite", "Responsables", "Preguntas abiertas"],
-  German: ["Überblick", "Wichtige Themen", "Entscheidungen", "Aufgaben", "Fristen", "Verantwortliche", "Offene Fragen"],
-  French: ["Vue d’ensemble", "Sujets clés", "Décisions", "Tâches", "Échéances", "Responsables", "Questions ouvertes"]
+  ru: ["Краткое содержание", "Основные темы", "Принятые решения", "Задачи", "Дедлайны", "Ответственные", "Открытые вопросы"],
+  en: ["Overview", "Key topics", "Decisions", "Tasks", "Deadlines", "Owners", "Open questions"],
+  es: ["Resumen", "Temas clave", "Decisiones", "Tareas", "Fechas límite", "Responsables", "Preguntas abiertas"],
+  de: ["Überblick", "Wichtige Themen", "Entscheidungen", "Aufgaben", "Fristen", "Verantwortliche", "Offene Fragen"],
+  fr: ["Vue d’ensemble", "Sujets clés", "Décisions", "Tâches", "Échéances", "Responsables", "Questions ouvertes"],
+  pt: ["Resumo", "Tópicos principais", "Decisões", "Tarefas", "Prazos", "Responsáveis", "Perguntas abertas"]
 };
 const SUMMARY_KEYS = ["overview", "topics", "decisions", "tasks", "deadlines", "owners", "questions"];
 
@@ -109,11 +110,11 @@ async function createSummary(settings, currentMeeting) {
   const lines = currentMeeting.transcript.map((item) => `[${Math.floor(item.offsetSeconds / 60)}:${String(item.offsetSeconds % 60).padStart(2, "0")}] ${item.speaker}: ${item.text}`).join("\n");
   if (!lines) return tr(settings, "summaryNoSpeech");
   const configuredSections = { ...DEFAULT_SETTINGS.summarySections, ...(settings.summarySections || {}) };
-  const sectionTitles = SUMMARY_SECTION_TITLES[settings.sourceLanguage] || SUMMARY_SECTION_TITLES.English;
+  const sectionTitles = SUMMARY_SECTION_TITLES[settings.targetLanguage] || SUMMARY_SECTION_TITLES.en;
   const sections = SUMMARY_KEYS.filter((key) => configuredSections[key]).map((key) => sectionTitles[SUMMARY_KEYS.indexOf(key)]);
   if (!sections.length) return "";
   const detail = settings.summaryDetail === "brief" ? "brief" : settings.summaryDetail === "detailed" ? "detailed" : "balanced";
-  const summaryLanguage = settings.sourceLanguage || "Russian";
+  const summaryLanguage = languageName("en", settings.targetLanguage);
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${settings.apiKey}`, "Content-Type": "application/json" },
@@ -275,21 +276,26 @@ async function stop({ reason = "user", notify = false, error = "", persist = tru
 }
 
 function translatorOptions(settings, mode, outgoing) {
-  const mediaCapture = settings.captureKind === "media";
-  const forwards = outgoing || mediaCapture;
+  const speaker = outgoing ? tr(settings, "speakerYou") : tr(settings, "speakerParticipant");
+  const role = outgoing ? "you" : "participant";
   return {
     apiKey: settings.apiKey,
     inputStream: outgoing ? microphoneStream : tabStream,
     outputElement: outgoing ? outgoingOutput : incomingOutput,
     monitorElement: outgoing ? outgoingMonitor : null,
-    from: forwards ? settings.sourceLanguage : settings.targetLanguage,
-    to: forwards ? settings.targetLanguage : settings.sourceLanguage,
-    voice: outgoing ? settings.outgoingVoice : settings.incomingVoice,
-    verbatim: !mode.audio,
-    manualChunkMs: mediaCapture ? 6000 : 0,
-    onTranscript: (text) => {
-      if (mode.audio && text) state.translatedUtteranceCount += 1;
-      addTranscript(outgoing ? tr(settings, "speakerYou") : tr(settings, "speakerParticipant"), text, mode.audio ? (forwards ? settings.targetLanguage : settings.sourceLanguage) : (forwards ? settings.sourceLanguage : settings.targetLanguage), outgoing ? "you" : "participant");
+    targetLanguage: settings.targetLanguage,
+    onTranscript: ({ source, translated }) => {
+      // gpt-realtime-translate delivers two transcripts: the original speech
+      // (auto-detected language) and the translation into the target language.
+      if (translated) {
+        if (mode.audio) state.translatedUtteranceCount += 1;
+        addTranscript(speaker, translated, settings.targetLanguage, role);
+      }
+      if (source) {
+        // The original-language transcript keeps notes and summaries possible
+        // in the spoken language even when the translation targets another one.
+        addTranscript(speaker, source, "original", role);
+      }
     },
     onState: (phase) => { if (state.active && !reconnecting) state.phase = phase; },
     onDisconnect: () => scheduleReconnect(settings, mode)
@@ -338,7 +344,7 @@ async function start(suppliedSettings = {}) {
   const mode = MODES[settings.mode] || MODES.both;
   sessionStartedAt = Date.now();
   liveTranscript = [];
-  meeting = mode.notes ? { id: crypto.randomUUID(), title: tr(settings, "meetingTitle", { date: new Date().toLocaleString(settings.interfaceLanguage || "en") }), startedAt: sessionStartedAt, mode: settings.mode, languages: [settings.sourceLanguage, settings.targetLanguage], transcript: [] } : null;
+  meeting = mode.notes ? { id: crypto.randomUUID(), title: tr(settings, "meetingTitle", { date: new Date().toLocaleString(settings.interfaceLanguage || "en") }), startedAt: sessionStartedAt, mode: settings.mode, languages: [languageName("en", settings.targetLanguage)], transcript: [] } : null;
   state = freshState({ active: true, phase: "connecting", startedAt: sessionStartedAt });
   try {
     if (settings.captureKind !== "media" && !settings.webRtcOutgoing) {
@@ -373,7 +379,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message.type === "ADD_OUTGOING_TRANSCRIPT") {
     if (state.active && message.text) {
-      state.translatedUtteranceCount += 1;
+      if (message.language !== "original") state.translatedUtteranceCount += 1;
       addTranscript(tr(activeSettings, "speakerYou"), message.text, message.language || activeSettings.targetLanguage, "you");
     }
     sendResponse({ ok: true });

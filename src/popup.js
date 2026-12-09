@@ -7,15 +7,13 @@ const elements = {
   timer: $("#session-timer"), error: $("#error"), errorCopy: $("#error-copy"),
   keyStatus: $("#key-status"), usage: $("#usage-label"), source: $("#source-label"), target: $("#target-label"),
   setup: $("#setup-banner"), setupCopy: $("#setup-copy"), notice: $("#recording-notice"),
-  modeHelp: $("#mode-help"), interfaceLanguage: $("#interface-language"), sourceLanguage: $("#source-language"), targetLanguage: $("#target-language"), outgoingDevice: $("#outgoing-device"), incomingDevice: $("#incoming-device"), captureContext: $("#capture-context"), swapLanguages: $("#swap-languages"),
+  modeHelp: $("#mode-help"), interfaceLanguage: $("#interface-language"), targetLanguage: $("#target-language"), outgoingDevice: $("#outgoing-device"), incomingDevice: $("#incoming-device"), captureContext: $("#capture-context"),
   transcript: $("#live-transcript"), transcriptFeed: $("#transcript-feed"), transcriptEmpty: $("#transcript-empty"), transcriptCount: $("#transcript-count"), transcriptPolicy: $("#transcript-policy")
 };
 
 const routeLabels = {
   source: document.querySelector(".language-route > div:first-child > span"),
-  target: document.querySelector(".language-route > .align-right > span"),
-  sourceSetting: document.querySelector('label[for="source-language"]'),
-  targetSetting: document.querySelector('label[for="target-language"]')
+  target: document.querySelector(".language-route > .align-right > span")
 };
 
 let active = false;
@@ -59,10 +57,8 @@ function formatDuration(totalSeconds) {
 
 function languageLabel(value) { return languageName(locale, value); }
 
-function contextualLanguages(settings) {
-  return activeCaptureKind === "media"
-    ? { source: settings.mediaSourceLanguage || "English", target: settings.mediaTargetLanguage || "Russian" }
-    : { source: settings.sourceLanguage, target: settings.targetLanguage };
+function contextualTargetLanguage(settings) {
+  return activeCaptureKind === "media" ? settings.mediaTargetLanguage : settings.targetLanguage;
 }
 
 function captureKindFor(url = "") {
@@ -82,14 +78,6 @@ function isSupportedConferenceUrl(url = "") {
     return false;
   }
 }
-
-const MEDIA_LABELS = {
-  en: { source: "Video", target: "You", sourceSetting: "Video language", targetSetting: "Translate to" },
-  ru: { source: "Видео", target: "Вы", sourceSetting: "Язык видео", targetSetting: "Переводить на" },
-  es: { source: "Vídeo", target: "Usted", sourceSetting: "Idioma del vídeo", targetSetting: "Traducir a" },
-  de: { source: "Video", target: "Sie", sourceSetting: "Videosprache", targetSetting: "Übersetzen in" },
-  fr: { source: "Vidéo", target: "Vous", sourceSetting: "Langue de la vidéo", targetSetting: "Traduire vers" }
-};
 
 const CAPTURE_LABELS = {
   en: { meeting: "Browser meeting", media: "Media tab" },
@@ -123,15 +111,11 @@ const MEDIA_PROGRESS = {
   fr: { waiting: "Écoute de la première phrase…", translated: (count) => `Phrases traduites : ${count}` }
 };
 
-function renderCaptureContext(kind) {
-  if (kind === "media") {
-    Object.entries(MEDIA_LABELS[locale] || MEDIA_LABELS.en).forEach(([key, value]) => { routeLabels[key].textContent = value; });
-    return;
-  }
-  routeLabels.source.textContent = t(locale, "you");
-  routeLabels.target.textContent = t(locale, "participant");
-  routeLabels.sourceSetting.textContent = t(locale, "youSpeak");
-  routeLabels.targetSetting.textContent = t(locale, "participantLanguage");
+function renderCaptureContext() {
+  // The source language is detected automatically by gpt-realtime-translate;
+  // only the destination language is configurable.
+  routeLabels.source.textContent = t(locale, "autoDetect");
+  routeLabels.target.textContent = t(locale, "targetLanguageLabel");
 }
 
 async function microphonePermission() {
@@ -169,7 +153,7 @@ function render(state = currentState) {
   document.body.classList.toggle("is-busy", busy);
   elements.toggle.classList.toggle("is-loading", busy || ["connecting", "reconnecting", "summarizing"].includes(state.phase));
   elements.toggle.disabled = busy;
-  document.querySelectorAll("[data-mode], .quick-settings select, #swap-languages").forEach((control) => { control.disabled = active || busy; });
+  document.querySelectorAll("[data-mode], .quick-settings select").forEach((control) => { control.disabled = active || busy; });
   elements.toggleLabel.textContent = active ? t(locale, "stop") : activeCaptureKind === "media" ? t(locale, "startTranslation") : t(locale, START_LABELS[currentMode]);
   const iconPath = elements.toggle.querySelector(".button-symbol path");
   if (iconPath) iconPath.setAttribute("d", active ? "M8 8h8v8H8z" : "m9 7 8 5-8 5V7Z");
@@ -247,19 +231,18 @@ async function refresh() {
   activeTabUrl = tab?.url || "";
   activeCaptureKind = captureKindFor(tab?.url);
   elements.captureContext.textContent = (CAPTURE_LABELS[locale] || CAPTURE_LABELS.en)[activeCaptureKind];
-  renderCaptureContext(activeCaptureKind);
+  renderCaptureContext();
   document.title = t(locale, "appTitle");
   currentMode = settings.mode;
-  const languages = contextualLanguages(settings);
+  const targetLanguage = contextualTargetLanguage(settings);
   document.querySelectorAll("[data-mode]").forEach((button) => button.classList.toggle("active", button.dataset.mode === currentMode));
   elements.interfaceLanguage.value = locale;
-  elements.sourceLanguage.value = languages.source;
-  elements.targetLanguage.value = languages.target;
+  elements.targetLanguage.value = targetLanguage;
   elements.outgoingDevice.closest(".quick-setting").hidden = true;
   elements.keyStatus.textContent = settings.apiKey ? maskKey(settings.apiKey) : t(locale, "apiNotConfigured");
   elements.usage.textContent = t(locale, "used", { minutes: Math.ceil((settings.usageSeconds || 0) / 60), sessions: settings.sessionCount || 0 });
-  elements.source.textContent = languageLabel(languages.source);
-  elements.target.textContent = languageLabel(languages.target);
+  elements.source.textContent = t(locale, "auto");
+  elements.target.textContent = languageLabel(targetLanguage);
   elements.setup.hidden = Boolean(settings.apiKey);
   elements.setupCopy.textContent = settings.apiKey ? "" : t(locale, "setupCopy");
   const result = await chrome.runtime.sendMessage({ type: "GET_STATUS" });
@@ -305,13 +288,11 @@ elements.toggle.addEventListener("click", async () => {
       if (activeCaptureKind === "media") {
         if (currentMode !== "translation") throw new Error(MEDIA_TRANSLATION_MODE_HINT[locale] || MEDIA_TRANSLATION_MODE_HINT.en);
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        const languages = contextualLanguages(currentSettings);
         const result = await chrome.runtime.sendMessage({
           type: "START_TRANSLATION",
           tabId: tab?.id,
           captureKind: "media",
-          sourceLanguage: languages.source,
-          targetLanguage: languages.target
+          targetLanguage: contextualTargetLanguage(currentSettings)
         });
         if (!result?.ok) throw new Error(result?.error || t(locale, "error"));
         currentState = result.state;
@@ -360,23 +341,9 @@ document.querySelectorAll("[data-mode]").forEach((button) => button.addEventList
   await refresh();
 }));
 elements.interfaceLanguage.addEventListener("change", async () => { await saveSettings({ interfaceLanguage: elements.interfaceLanguage.value }); await refresh(); });
-elements.sourceLanguage.addEventListener("change", async () => {
-  const key = activeCaptureKind === "media" ? "mediaSourceLanguage" : "sourceLanguage";
-  await saveSettings({ [key]: elements.sourceLanguage.value });
-  await refresh();
-});
 elements.targetLanguage.addEventListener("change", async () => {
   const key = activeCaptureKind === "media" ? "mediaTargetLanguage" : "targetLanguage";
   await saveSettings({ [key]: elements.targetLanguage.value });
-  await refresh();
-});
-elements.swapLanguages.addEventListener("click", async () => {
-  if (active || busy) return;
-  const source = elements.sourceLanguage.value;
-  const target = elements.targetLanguage.value;
-  const sourceKey = activeCaptureKind === "media" ? "mediaSourceLanguage" : "sourceLanguage";
-  const targetKey = activeCaptureKind === "media" ? "mediaTargetLanguage" : "targetLanguage";
-  await saveSettings({ [sourceKey]: target, [targetKey]: source });
   await refresh();
 });
 for (const select of [elements.outgoingDevice, elements.incomingDevice]) select.addEventListener("change", async () => {

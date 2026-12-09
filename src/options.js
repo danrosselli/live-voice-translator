@@ -33,10 +33,7 @@ async function init() {
   applyLocale(settings.interfaceLanguage || "en");
   ids("api-key").value = settings.apiKey;
   ids("interface-language").value = settings.interfaceLanguage || "en";
-  ids("source-language").value = settings.sourceLanguage;
   ids("target-language").value = settings.targetLanguage;
-  ids("outgoing-voice").value = settings.outgoingVoice;
-  ids("incoming-voice").value = settings.incomingVoice;
   ids("summary-detail").value = settings.summaryDetail;
   const summarySections = { overview: true, topics: true, decisions: true, tasks: true, deadlines: true, owners: true, questions: true, ...(settings.summarySections || {}) };
   SUMMARY_SECTION_IDS.forEach((section) => { ids(`summary-${section}`).checked = Boolean(summarySections[section]); });
@@ -88,10 +85,7 @@ ids("settings-form").addEventListener("submit", async (event) => {
   await saveSettings({
     apiKey,
     interfaceLanguage: ids("interface-language").value,
-    sourceLanguage: ids("source-language").value,
     targetLanguage: ids("target-language").value,
-    outgoingVoice: ids("outgoing-voice").value,
-    incomingVoice: ids("incoming-voice").value,
     summaryDetail: ids("summary-detail").value,
     summarySections: Object.fromEntries(SUMMARY_SECTION_IDS.map((section) => [section, ids(`summary-${section}`).checked])),
     speakerDiarization: ids("speaker-diarization").checked,

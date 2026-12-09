@@ -19,9 +19,10 @@
 ## What is Live Voice Translator?
 
 Live Voice Translator is an open-source Chrome extension that helps people
-communicate across language barriers during online meetings. You speak in your
-language, the other participant hears a translated voice in theirs, and their
-reply is translated back for you in real time.
+communicate across language barriers during online meetings. It is powered by
+OpenAI's dedicated `gpt-realtime-translate` model: the spoken language is
+detected automatically and speech is translated continuously — without
+turn-taking delays — into the single destination language you choose.
 
 It is designed for multilingual conversations in Google Meet, Zoom Web, and
 Yandex Telemost: international sales calls, customer interviews, remote-team
@@ -35,9 +36,10 @@ call: **Translation**, **Notes**, **Translation + Notes**, or **Transcript**.
 
 ## Highlights
 
-- **Two-way voice translation** during live browser meetings
-- **Translated outgoing microphone** for supported WebRTC conferences
-- **Live speaker-labelled transcript** in a persistent Chrome side panel
+- **Continuous voice translation** during live browser meetings, powered by `gpt-realtime-translate`
+- **Automatic source-language detection** with 13 output languages (English and Portuguese first)
+- **Translated outgoing microphone** for supported WebRTC conferences, with the original voice ducked instead of muted
+- **Dual live transcript** — the original speech and its translation — in a persistent Chrome side panel
 - **Structured meeting notes** with decisions, tasks, deadlines, and open questions
 - **Five interface languages**: English, Russian, Spanish, German, and French
 - **Local-first history** with configurable retention and Markdown export
@@ -59,7 +61,7 @@ data or API credentials.
 
 ### Translation settings
 
-![Language, voice, and connection settings](screenshots/settings.png)
+![Translation language and connection settings](screenshots/settings.png)
 
 Clicking the extension icon opens a persistent Chrome side panel. Translation
 and note capture continue when the panel is closed or the user switches tabs.
@@ -131,8 +133,8 @@ Chrome does not allow a local DMG or CRX to silently install an extension on mac
    **Start translation**.
 
 When a notes mode is selected, stopping the session opens the meeting history.
-The extension can create a Russian Markdown summary with decisions, tasks,
-deadlines, and open questions. History is kept locally and can be searched,
+The extension can create a Markdown summary in the selected destination language
+with decisions, tasks, deadlines, and open questions. History is kept locally and can be searched,
 copied, downloaded, or deleted.
 
 Use headphones. Without them the conference audio can feed back into the

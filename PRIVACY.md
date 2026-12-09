@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: July 21, 2026
+Last updated: December 9, 2026
 
 Live Voice Translator provides real-time voice translation, transcription, and
 meeting notes. It does not operate its own backend, use analytics, sell data, or
@@ -19,7 +19,9 @@ serve advertising.
 Meeting audio, transcript content required for processing, and the user's API key
 are sent directly to OpenAI over encrypted HTTPS or WSS connections solely to
 provide translation, transcription, speaker identification, or meeting notes.
-The developer does not receive or have access to this data. No data is sold,
+Live translation uses OpenAI's gpt-realtime-translate model, which also produces
+a transcript of the original speech to support notes and summaries. The
+developer does not receive or have access to this data. No data is sold,
 used for advertising, or shared with any other party.
 
 OpenAI processes data according to its own terms and privacy policies. Users

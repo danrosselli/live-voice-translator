@@ -4,8 +4,8 @@ let offscreenCreating;
 let lastCaptureError = "";
 let activeConferenceTabId = null;
 
-const REALTIME_MODEL = "gpt-realtime-1.5";
-const REALTIME_URL = `https://api.openai.com/v1/realtime/calls?model=${encodeURIComponent(REALTIME_MODEL)}`;
+const REALTIME_MODEL = "gpt-realtime-translate";
+const REALTIME_URL = `https://api.openai.com/v1/realtime/translations/calls?model=${encodeURIComponent(REALTIME_MODEL)}`;
 
 function isSupportedConferenceUrl(url = "") {
   try {
@@ -145,7 +145,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       const { apiKey = "", interfaceLanguage = "en" } = await chrome.storage.local.get({ apiKey: "", interfaceLanguage: "en" });
       if (!apiKey) throw new Error(t(interfaceLanguage, "apiKeyMissing"));
-      const response = await fetch("https://api.openai.com/v1/models/gpt-realtime-1.5", {
+      const response = await fetch("https://api.openai.com/v1/models/gpt-realtime-translate", {
         headers: { Authorization: `Bearer ${apiKey}` }
       });
       if (!response.ok) throw new Error(`OpenAI ${response.status}: ${await response.text()}`);
@@ -159,8 +159,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       await ensureOffscreenDocument();
       const settings = { ...(await chrome.storage.local.get()), captureKind: message.captureKind || "meeting", captureTabId: message.tabId };
       if (settings.captureKind === "media") {
-        settings.sourceLanguage = message.sourceLanguage || settings.mediaSourceLanguage || "English";
-        settings.targetLanguage = message.targetLanguage || settings.mediaTargetLanguage || "Russian";
+        settings.targetLanguage = message.targetLanguage || settings.mediaTargetLanguage || "pt";
       }
       const locale = settings.interfaceLanguage || "en";
       const browserOutgoing = settings.captureKind !== "media" && ["translation", "both"].includes(settings.mode);
@@ -171,9 +170,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const outgoing = await chrome.tabs.sendMessage(tab.id, {
           type: "CONFERENCE_START_OUTGOING",
           settings: {
-            sourceLanguage: settings.sourceLanguage,
-            targetLanguage: settings.targetLanguage,
-            outgoingVoice: settings.outgoingVoice
+            targetLanguage: settings.targetLanguage
           }
         });
         if (!outgoing?.ok) throw new Error(outgoing?.error || "CONFERENCE_WEBRTC_ROUTE_FAILED");

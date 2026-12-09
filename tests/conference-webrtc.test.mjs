@@ -18,6 +18,15 @@ assert.equal(contentSource.includes("apiKey"), false, "the page-side translator 
 assert.match(offscreen, /!settings\.webRtcOutgoing/, "offscreen must not create a second outgoing microphone translator");
 assert.equal(background.includes("conferenceCable"), false, "browser conferences must not require a virtual audio cable");
 
+// gpt-realtime-translate migration: the outgoing route ducks the original
+// microphone instead of muting it, because the model stays silent for speech
+// already in the target language.
+assert.match(contentSource, /DUCK_VOLUME/, "the outgoing route must keep the original voice audible at reduced volume");
+assert.match(contentSource, /live-voice-mixed-output/, "the meeting must receive a mixed track (ducked mic + translation)");
+assert.match(contentSource, /targetLanguage: settings\.targetLanguage/, "the page-side translator must configure only the target language");
+assert.equal(contentSource.includes("outgoingVoice"), false, "voice selection is removed with gpt-realtime-translate");
+assert.equal(contentSource.includes("sourceLanguage"), false, "source language selection is removed with gpt-realtime-translate");
+
 class FakeEvent {
   constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
 }
@@ -41,10 +50,14 @@ class FakePeerConnection {
 }
 
 const listeners = new Map();
+let destinationCount = 0;
 const translatedTrack = new FakeTrack("translated");
+const mixedTrack = new FakeTrack("mixed");
 const document = {
   getElementById(id) {
-    return id === "translated-output" ? { srcObject: { getAudioTracks: () => [translatedTrack] } } : null;
+    if (id === "translated-output") return { srcObject: { getAudioTracks: () => [translatedTrack] } };
+    if (id === "live-voice-mixed-output") return { srcObject: { getAudioTracks: () => [mixedTrack] } };
+    return null;
   }
 };
 const window = {
@@ -52,8 +65,9 @@ const window = {
   webkitRTCPeerConnection: FakePeerConnection,
   AudioContext: class {
     createOscillator() { return { connect: (node) => node, start() {} }; }
-    createGain() { return { gain: { value: 1 }, connect: (node) => node }; }
-    createMediaStreamDestination() { return { stream: { getAudioTracks: () => [new FakeTrack("silence")] } }; }
+    createGain() { return { gain: { value: 1 }, connect: (node) => node, disconnect() {} }; }
+    createMediaStreamSource() { return { connect: (node) => node, disconnect() {} }; }
+    createMediaStreamDestination() { const track = new FakeTrack(`silence${++destinationCount}`); return { stream: { getAudioTracks: () => [track] } }; }
     async close() {}
   },
   addEventListener(type, listener) { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(listener); },
@@ -68,11 +82,11 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 window.dispatchEvent(new FakeEvent("live-voice:activate"));
 await flush();
-assert.equal(sender.track.name, "silence", "activation must mute the original language before translated audio is ready");
+assert.match(sender.track.name, /^silence/, "activation must mute the original language before the mixed track is ready");
 
-window.dispatchEvent(new FakeEvent("live-voice:translated-track", { detail: { elementId: "translated-output" } }));
+window.dispatchEvent(new FakeEvent("live-voice:translated-track", { detail: { elementId: "live-voice-mixed-output" } }));
 await flush();
-assert.equal(sender.track, translatedTrack, "the conference must send the translated OpenAI audio track");
+assert.equal(sender.track, mixedTrack, "the conference must send the ducked mix of microphone and translated audio");
 
 window.dispatchEvent(new FakeEvent("live-voice:deactivate"));
 await flush();

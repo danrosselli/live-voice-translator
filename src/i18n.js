@@ -24,7 +24,9 @@ const ENGLISH = {
   historyTitle: "Meeting history", deleteAll: "Delete all history", noMeetings: "Meeting notes", noMeetingsCopy: "Completed meetings will appear here.", searchMeetings: "Search meetings", noSearchResults: "No matching meetings", meetingCount: "{count} meetings", openSettings: "Open settings", copied: "Copied", copy: "Copy", download: "Download Markdown", fullTranscript: "Full transcript", clearConfirm: "Delete all local notes and transcripts?", historyCleared: "History cleared", delete: "Delete", deleteMeetingConfirm: "Delete “{title}”? This cannot be undone.", meetingDeleted: "Meeting deleted", meetingNotCreated: "No notes were created.", duration: "{minutes} min", meetingTitle: "Meeting {date}",
   permission: "Microphone access is not allowed. Enable it in Chrome settings.", keyError: "OpenAI rejected the API key. Check it in Settings.", quota: "The OpenAI API limit was reached. Check your project balance and limits.", network: "Connection was interrupted. Check your internet connection and try again.", unknownError: "Unknown error", deviceMissing: "The selected audio device is unavailable. Choose an available output.", conferenceTab: "Open a conference tab and start translation from it.", conferenceCable: "For Conference mode, select a virtual audio cable in Settings.", differentOutputs: "The output for the participant and your output must be different devices.", apiKeyMissing: "API key is missing", readStorageError: "Could not read local data", writeStorageError: "Could not save local data", summaryNoSpeech: "Not enough recognized speech to create notes.", summaryFailed: "Notes could not be created: OpenAI {status}", summaryEmpty: "Notes were not generated.", summaryNotCreated: "Notes were not created: {error}", sessionLimitReached: "Session stopped after the {minutes}-minute limit.", connectionRestoreFailed: "Could not restore the connection: {error}", addApiKey: "Add an OpenAI API key in Settings first.", unknownCommand: "Unknown command", diarizationTooLarge: "Recording was too large to identify participants.", checkFailed: "The check did not pass",
   languageRussian: "Russian", languageEnglish: "English", languageSpanish: "Spanish", languageGerman: "German", languageFrench: "French",
-  liveTranscript: "Live transcript", transcriptTemporary: "Temporary", transcriptSaved: "Saved with meeting", transcriptWaitingTitle: "Your conversation will appear here", transcriptWaitingCopy: "Start a meeting to see speech as text in real time.", transcriptListening: "Listening for the first phrase…", transcriptListeningCopy: "Recognized speech will appear here automatically."
+  liveTranscript: "Live transcript", transcriptTemporary: "Temporary", transcriptSaved: "Saved with meeting", transcriptWaitingTitle: "Your conversation will appear here", transcriptWaitingCopy: "Start a meeting to see speech as text in real time.", transcriptListening: "Listening for the first phrase…", transcriptListeningCopy: "Recognized speech will appear here automatically.",
+  translationLanguage: "Translation language", translationLanguageHelp: "Everything is translated into this language. The spoken language is detected automatically.", targetLanguageLabel: "Translate into", autoDetect: "Auto-detected", auto: "Auto", noVoiceSelection: "The translated voice adapts to the tone and style of the original speaker.",
+  languagePortuguese: "Portuguese", languageJapanese: "Japanese", languageChinese: "Chinese", languageKorean: "Korean", languageHindi: "Hindi", languageIndonesian: "Indonesian", languageVietnamese: "Vietnamese", languageItalian: "Italian"
 };
 
 const RUSSIAN = {
@@ -71,6 +73,26 @@ Object.assign(FRENCH, {
   transcriptHint: "Toute la conversation apparaît en texte sans audio traduit. À l’arrêt, la transcription est enregistrée dans l’historique."
 });
 
+Object.assign(RUSSIAN, {
+  translationLanguage: "Язык перевода", translationLanguageHelp: "Всё переводится на этот язык. Язык речи определяется автоматически.", targetLanguageLabel: "Переводить на", autoDetect: "Автоопределение", auto: "Авто", noVoiceSelection: "Голос перевода подстраивается под темп и стиль оригинального спикера.",
+  languageEnglish: "Английский", languagePortuguese: "Португальский", languageSpanish: "Испанский", languageFrench: "Французский", languageJapanese: "Японский", languageRussian: "Русский", languageChinese: "Китайский", languageGerman: "Немецкий", languageKorean: "Корейский", languageHindi: "Хинди", languageIndonesian: "Индонезийский", languageVietnamese: "Вьетнамский", languageItalian: "Итальянский"
+});
+
+Object.assign(SPANISH, {
+  translationLanguage: "Idioma de traducción", translationLanguageHelp: "Todo se traduce a este idioma. El idioma hablado se detecta automáticamente.", targetLanguageLabel: "Traducir a", autoDetect: "Detección automática", auto: "Auto", noVoiceSelection: "La voz traducida se adapta al tono y estilo del hablante original.",
+  languageEnglish: "Inglés", languagePortuguese: "Portugués", languageSpanish: "Español", languageFrench: "Francés", languageJapanese: "Japonés", languageRussian: "Ruso", languageChinese: "Chino", languageGerman: "Alemán", languageKorean: "Coreano", languageHindi: "Hindi", languageIndonesian: "Indonesio", languageVietnamese: "Vietnamita", languageItalian: "Italiano"
+});
+
+Object.assign(GERMAN, {
+  translationLanguage: "Übersetzungssprache", translationLanguageHelp: "Alles wird in diese Sprache übersetzt. Die gesprochene Sprache wird automatisch erkannt.", targetLanguageLabel: "Übersetzen in", autoDetect: "Automatisch erkannt", auto: "Auto", noVoiceSelection: "Die übersetzte Stimme passt sich Ton und Stil des ursprünglichen Sprechers an.",
+  languageEnglish: "Englisch", languagePortuguese: "Portugiesisch", languageSpanish: "Spanisch", languageFrench: "Französisch", languageJapanese: "Japanisch", languageRussian: "Russisch", languageChinese: "Chinesisch", languageGerman: "Deutsch", languageKorean: "Koreanisch", languageHindi: "Hindi", languageIndonesian: "Indonesisch", languageVietnamese: "Vietnamesisch", languageItalian: "Italienisch"
+});
+
+Object.assign(FRENCH, {
+  translationLanguage: "Langue de traduction", translationLanguageHelp: "Tout est traduit dans cette langue. La langue parlée est détectée automatiquement.", targetLanguageLabel: "Traduire vers", autoDetect: "Détection automatique", auto: "Auto", noVoiceSelection: "La voix traduite s’adapte au ton et au style du locuteur d’origine.",
+  languageEnglish: "Anglais", languagePortuguese: "Portugais", languageSpanish: "Espagnol", languageFrench: "Français", languageJapanese: "Japonais", languageRussian: "Russe", languageChinese: "Chinois", languageGerman: "Allemand", languageKorean: "Coréen", languageHindi: "Hindi", languageIndonesian: "Indonésien", languageVietnamese: "Vietnamien", languageItalian: "Italien"
+});
+
 const TRANSLATIONS = { en: ENGLISH, ru: { ...ENGLISH, ...RUSSIAN }, es: { ...ENGLISH, ...SPANISH }, de: { ...ENGLISH, ...GERMAN }, fr: { ...ENGLISH, ...FRENCH } };
 
 export function t(locale = "en", key, variables = {}) {
@@ -79,7 +101,7 @@ export function t(locale = "en", key, variables = {}) {
 }
 
 export function languageName(locale, language) {
-  const keys = { Russian: "languageRussian", English: "languageEnglish", Spanish: "languageSpanish", German: "languageGerman", French: "languageFrench" };
+  const keys = { en: "languageEnglish", pt: "languagePortuguese", es: "languageSpanish", fr: "languageFrench", ja: "languageJapanese", ru: "languageRussian", zh: "languageChinese", de: "languageGerman", ko: "languageKorean", hi: "languageHindi", id: "languageIndonesian", vi: "languageVietnamese", it: "languageItalian" };
   return t(locale, keys[language] || language);
 }
 

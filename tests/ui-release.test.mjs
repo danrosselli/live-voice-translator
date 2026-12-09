@@ -24,7 +24,14 @@ for (const language of ["en", "ru", "es", "de", "fr"]) {
   }
 }
 
-assert.match(popup, /id="swap-languages"/, "the main panel must let users swap conversation languages");
+assert.equal(popup.includes('id="swap-languages"'), false, "with automatic source detection there is no direction to swap");
+assert.match(popup, /id="target-language"/, "the main panel must expose the destination language");
+assert.equal(popup.includes('id="source-language"'), false, "the source language is detected by gpt-realtime-translate");
+assert.equal(options.includes('id="outgoing-voice"'), false, "voice selection is removed with gpt-realtime-translate");
+assert.equal(options.includes('id="incoming-voice"'), false, "voice selection is removed with gpt-realtime-translate");
+assert.match(popup, /data-i18n="autoDetect"/, "the route must show that the source language is auto-detected");
+assert.match(popup, /<option value="pt"/, "Portuguese must be listed right after English in the destination selector");
+assert.match(options, /<option value="pt"/, "Portuguese must be listed right after English in the settings selector");
 assert.match(popup, /id="capture-context"/, "the main panel must identify the current capture context");
 assert.match(popup, /id="live-transcript"/, "the main panel must expose the live meeting transcript");
 assert.match(popup, /aria-live="polite"/, "new transcript lines must be announced accessibly");

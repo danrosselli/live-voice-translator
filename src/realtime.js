@@ -1,29 +1,27 @@
-const REALTIME_MODEL = "gpt-realtime-1.5";
-const REALTIME_URL = `https://api.openai.com/v1/realtime/calls?model=${encodeURIComponent(REALTIME_MODEL)}`;
+const REALTIME_MODEL = "gpt-realtime-translate";
+const REALTIME_URL = `https://api.openai.com/v1/realtime/translations/calls?model=${encodeURIComponent(REALTIME_MODEL)}`;
 
 export class RealtimeTranslator {
-  constructor({ apiKey, inputStream, outputElement, monitorElement, from, to, voice, onState, onTranscript, onDisconnect, onOutputTrack, exchangeSdp, verbatim = false, manualChunkMs = 0 }) {
+  // gpt-realtime-translate translates continuously: no turn detection, no
+  // response cycle, no voice selection. The source language is detected
+  // automatically; only the target language is configured.
+  constructor({ apiKey, inputStream, outputElement, monitorElement, targetLanguage, onState, onTranscript, onDisconnect, onOutputTrack, exchangeSdp }) {
     this.apiKey = apiKey;
     this.inputStream = inputStream;
     this.outputElement = outputElement;
     this.monitorElement = monitorElement;
-    this.from = from;
-    this.to = to;
-    this.voice = voice;
+    this.targetLanguage = targetLanguage;
     this.onState = onState || (() => {});
     this.onTranscript = onTranscript || (() => {});
     this.onDisconnect = onDisconnect || (() => {});
     this.onOutputTrack = onOutputTrack || (() => {});
     this.exchangeSdp = exchangeSdp || null;
-    this.verbatim = verbatim;
-    this.manualChunkMs = manualChunkMs;
-    this.transcriptBuffer = "";
+    this.sourceBuffer = "";
+    this.translatedBuffer = "";
     this.pc = null;
     this.dataChannel = null;
     this.closedByUser = false;
     this.wasConnected = false;
-    this.responseInProgress = false;
-    this.chunkTimer = null;
   }
 
   async connect() {
@@ -60,15 +58,21 @@ export class RealtimeTranslator {
     dc.onmessage = (message) => {
       try {
         const event = JSON.parse(message.data);
-        if (event.type === "response.created") this.responseInProgress = true;
-        if (event.type === "response.done") this.responseInProgress = false;
-        if (event.type === "response.output_audio_transcript.delta" || event.type === "response.audio_transcript.delta") {
-          this.transcriptBuffer += event.delta || "";
+        if (event.type === "session.output_transcript.delta") {
+          this.translatedBuffer += event.delta || "";
         }
-        if (event.type === "response.output_audio_transcript.done" || event.type === "response.audio_transcript.done") {
-          const transcript = (event.transcript || this.transcriptBuffer).trim();
-          this.transcriptBuffer = "";
-          if (transcript) this.onTranscript(transcript);
+        if (event.type === "session.output_transcript.done") {
+          const translated = (event.transcript || this.translatedBuffer).trim();
+          this.translatedBuffer = "";
+          if (translated) this.onTranscript({ source: "", translated });
+        }
+        if (event.type === "session.input_transcript.delta") {
+          this.sourceBuffer += event.delta || "";
+        }
+        if (event.type === "session.input_transcript.done") {
+          const source = (event.transcript || this.sourceBuffer).trim();
+          this.sourceBuffer = "";
+          if (source) this.onTranscript({ source, translated: "" });
         }
       } catch {}
     };
@@ -76,37 +80,15 @@ export class RealtimeTranslator {
       dc.send(JSON.stringify({
         type: "session.update",
         session: {
-          type: "realtime",
-          model: REALTIME_MODEL,
-          output_modalities: ["audio"],
           audio: {
             input: {
-              turn_detection: this.manualChunkMs ? null : {
-                type: "semantic_vad",
-                eagerness: "high",
-                create_response: true,
-                interrupt_response: true
-              }
+              transcription: { model: "gpt-realtime-whisper" },
+              noise_reduction: { type: "near_field" }
             },
-            output: { voice: this.voice }
-          },
-          instructions: this.verbatim
-            ? `Repeat every spoken utterance verbatim in ${this.from}. Output only the exact spoken words as speech. Never answer, summarize, or add commentary.`
-            : [
-                `Act only as a simultaneous interpreter from ${this.from} to ${this.to}.`,
-                `Translate every spoken utterance naturally into ${this.to}.`,
-                "Output only the translation as speech. Never answer questions or add commentary.",
-                "Keep names, numbers, product terms, and tone accurate. Be concise to minimize latency."
-              ].join(" ")
+            output: { language: this.targetLanguage }
+          }
         }
       }));
-      if (this.manualChunkMs) {
-        this.chunkTimer = setInterval(() => {
-          if (this.dataChannel?.readyState !== "open" || this.responseInProgress) return;
-          this.dataChannel.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-          this.dataChannel.send(JSON.stringify({ type: "response.create" }));
-        }, this.manualChunkMs);
-      }
     };
 
     const offer = await pc.createOffer();
@@ -134,8 +116,6 @@ export class RealtimeTranslator {
 
   close() {
     this.closedByUser = true;
-    clearInterval(this.chunkTimer);
-    this.chunkTimer = null;
     this.dataChannel?.close();
     this.pc?.close();
     this.pc = null;
