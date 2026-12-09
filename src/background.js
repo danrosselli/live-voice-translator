@@ -170,7 +170,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const outgoing = await chrome.tabs.sendMessage(tab.id, {
           type: "CONFERENCE_START_OUTGOING",
           settings: {
-            targetLanguage: settings.targetLanguage,
+            targetLanguage: settings.outgoingLanguage,
             originalVoice: settings.originalVoice
           }
         });

@@ -22,7 +22,8 @@ export const DEFAULT_SETTINGS = {
   interfaceLanguage: "en",
   mode: "both",
   audioProfile: "solo",
-  targetLanguage: "en",
+  targetLanguage: "pt",
+  outgoingLanguage: "en",
   mediaTargetLanguage: "pt",
   originalVoice: "mute",
   outgoingDeviceId: "default",
@@ -55,15 +56,27 @@ export function normalizeTargetLanguage(value, fallback = "en") {
 }
 
 export async function loadSettings() {
-  const settings = await chrome.storage.local.get(DEFAULT_SETTINGS);
-  // One-time migration: pre-migration preferences stored verbose names
-  // ("Portuguese") instead of language codes ("pt").
-  const targetLanguage = normalizeTargetLanguage(settings.targetLanguage);
-  const mediaTargetLanguage = normalizeTargetLanguage(settings.mediaTargetLanguage, "pt");
-  if (targetLanguage !== settings.targetLanguage || mediaTargetLanguage !== settings.mediaTargetLanguage) {
-    await chrome.storage.local.set({ targetLanguage, mediaTargetLanguage });
+  const stored = await chrome.storage.local.get({ ...DEFAULT_SETTINGS, languageSchema: 0 });
+  let { targetLanguage, outgoingLanguage, mediaTargetLanguage } = stored;
+  if (stored.languageSchema < 2) {
+    // One-time migration from the pre-gpt-realtime-translate preferences, which
+    // stored verbose names and opposite semantics: sourceLanguage = the language
+    // you hear, targetLanguage = the language the participant hears. The schema
+    // flag guarantees legacy values can never override languages the user has
+    // already configured in the current UI.
+    const legacyHeard = typeof stored.sourceLanguage === "string" ? normalizeTargetLanguage(stored.sourceLanguage, "") : "";
+    const legacyOutgoing = typeof stored.targetLanguage === "string" ? normalizeTargetLanguage(stored.targetLanguage, "") : "";
+    if (legacyHeard && legacyOutgoing) {
+      targetLanguage = legacyHeard;
+      outgoingLanguage = legacyOutgoing;
+    }
+    targetLanguage = normalizeTargetLanguage(targetLanguage, "pt");
+    outgoingLanguage = normalizeTargetLanguage(outgoingLanguage, "en");
+    mediaTargetLanguage = normalizeTargetLanguage(mediaTargetLanguage, "pt");
+    await chrome.storage.local.remove(["sourceLanguage", "mediaSourceLanguage"]);
+    await chrome.storage.local.set({ languageSchema: 2, targetLanguage, outgoingLanguage, mediaTargetLanguage });
   }
-  return { ...settings, targetLanguage, mediaTargetLanguage };
+  return { ...stored, targetLanguage, outgoingLanguage, mediaTargetLanguage };
 }
 
 export async function saveSettings(next) {

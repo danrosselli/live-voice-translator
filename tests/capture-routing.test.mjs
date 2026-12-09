@@ -27,9 +27,13 @@ assert.match(offscreen, /takePreparedCapture\(settings\.captureTabId\)/, "transl
 assert.equal(popup.includes("chrome.tabCapture.capture"), false, "the side panel must not attempt foreground tab capture");
 assert.match(popup, /preparedTabId = result\?\.preparedTabId/, "the panel must expose whether the current tab was prepared");
 assert.match(config, /mediaTargetLanguage:\s*"pt"/, "video translation must default to Portuguese output");
-assert.equal(config.includes("sourceLanguage"), false, "gpt-realtime-translate detects the source language automatically");
+assert.equal(/sourceLanguage:\s*"/.test(config), false, "gpt-realtime-translate detects the source language automatically");
 assert.match(popup, /activeCaptureKind === "media"[\s\S]*mediaTargetLanguage/, "video language settings must be independent from meeting languages");
 assert.match(background, /settings\.targetLanguage = message\.targetLanguage \|\| settings\.mediaTargetLanguage/, "a media session must use its own target language");
+assert.match(background, /targetLanguage: settings\.outgoingLanguage/, "the outgoing route must translate into the participant's language");
+assert.match(offscreen, /outgoing \? settings\.outgoingLanguage : settings\.targetLanguage/, "each direction must translate into its own destination language");
+assert.match(config, /outgoingLanguage:\s*"en"/, "the participant must hear English by default");
+assert.match(config, /targetLanguage:\s*"pt"/, "you must hear Portuguese by default");
 assert.match(offscreen, /translatedUtteranceCount \+= 1/, "completed spoken translations must be observable in session state");
 assert.match(popup, /Переведено фраз:/, "the panel must show that translated speech was generated");
 assert.match(realtime, /realtime\/translations\/calls/, "translation sessions must use the gpt-realtime-translate WebRTC endpoint");

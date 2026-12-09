@@ -283,7 +283,9 @@ function translatorOptions(settings, mode, outgoing) {
     inputStream: outgoing ? microphoneStream : tabStream,
     outputElement: outgoing ? outgoingOutput : incomingOutput,
     monitorElement: outgoing ? outgoingMonitor : null,
-    targetLanguage: settings.targetLanguage,
+    // Two destinations: the incoming session translates into the language you
+    // hear; the outgoing session translates into the participant's language.
+    targetLanguage: outgoing ? settings.outgoingLanguage : settings.targetLanguage,
     onTranscript: ({ source, translated }) => {
       // gpt-realtime-translate delivers two transcripts: the original speech
       // (auto-detected language) and the translation into the target language.
@@ -344,7 +346,7 @@ async function start(suppliedSettings = {}) {
   const mode = MODES[settings.mode] || MODES.both;
   sessionStartedAt = Date.now();
   liveTranscript = [];
-  meeting = mode.notes ? { id: crypto.randomUUID(), title: tr(settings, "meetingTitle", { date: new Date().toLocaleString(settings.interfaceLanguage || "en") }), startedAt: sessionStartedAt, mode: settings.mode, languages: [languageName("en", settings.targetLanguage)], transcript: [] } : null;
+  meeting = mode.notes ? { id: crypto.randomUUID(), title: tr(settings, "meetingTitle", { date: new Date().toLocaleString(settings.interfaceLanguage || "en") }), startedAt: sessionStartedAt, mode: settings.mode, languages: [languageName("en", settings.targetLanguage), languageName("en", settings.outgoingLanguage)], transcript: [] } : null;
   state = freshState({ active: true, phase: "connecting", startedAt: sessionStartedAt });
   try {
     if (settings.captureKind !== "media" && !settings.webRtcOutgoing) {
