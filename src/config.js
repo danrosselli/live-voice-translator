@@ -25,7 +25,6 @@ export const DEFAULT_SETTINGS = {
   targetLanguage: "pt",
   outgoingLanguage: "en",
   mediaTargetLanguage: "pt",
-  originalVoice: "mute",
   outgoingDeviceId: "default",
   incomingDeviceId: "default",
   monitorLevel: "off",

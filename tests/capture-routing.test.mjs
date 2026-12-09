@@ -46,6 +46,12 @@ assert.equal(realtime.includes("turn_detection"), false, "continuous translation
 assert.equal(realtime.includes("response.create"), false, "continuous translation must not drive a response cycle");
 assert.equal(realtime.includes("manualChunkMs"), false, "manual chunking is removed with the response cycle");
 assert.equal(realtime.includes("verbatim"), false, "verbatim mode is removed with the response cycle");
+assert.match(realtime, /playoutDelayHint/, "the WebRTC playout jitter buffer must be minimized for lower latency");
+assert.match(realtime, /far_field/, "conference and tab audio must use far-field noise reduction");
+assert.match(offscreen, /noiseReduction: outgoing \? "near" : "far"/, "microphone input uses near-field processing while tab audio uses far-field");
+assert.match(offscreen, /muted: true/, "the captured tab must be muted during the session so only the translation is audible");
+assert.match(offscreen, /muted: false/, "the captured tab must be unmuted when the session stops");
+assert.match(offscreen, /if \(mode\.audio\) await muteCaptureTab/, "notes and transcript modes keep the tab audio audible");
 assert.match(offscreen, /onTranscript: \(\{ source, translated \}\)/, "offscreen must consume both transcripts delivered by the model");
 assert.match(offscreen, /reason === "user"[\s\S]*captureKind === "media"[\s\S]*tabStream\?\.active/, "manual media stop must retain a live authorized stream");
 assert.match(offscreen, /holdPreparedCapture\(reusableTabStream, activeSettings\.captureTabId\)/, "a stopped media session must be immediately ready to restart");

@@ -5,14 +5,20 @@ export class RealtimeTranslator {
   // gpt-realtime-translate translates continuously: no turn detection, no
   // response cycle, no voice selection. The source language is detected
   // automatically; only the target language is configured.
-  constructor({ apiKey, inputStream, outputElement, monitorElement, targetLanguage, onState, onTranscript, onDisconnect, onOutputTrack, exchangeSdp }) {
+  constructor({ apiKey, inputStream, outputElement, monitorElement, targetLanguage, noiseReduction = "near", onState, onTranscript, onActivity, onError, onDisconnect, onOutputTrack, exchangeSdp }) {
     this.apiKey = apiKey;
     this.inputStream = inputStream;
     this.outputElement = outputElement;
     this.monitorElement = monitorElement;
     this.targetLanguage = targetLanguage;
+    // near_field suits a close microphone; far_field suits conference/tab audio.
+    this.noiseReduction = noiseReduction === "far" ? "far_field" : "near_field";
     this.onState = onState || (() => {});
     this.onTranscript = onTranscript || (() => {});
+    // Fires on every output transcript delta: a reliable real-time signal
+    // that the translation is being spoken, independent of WebAudio taps.
+    this.onActivity = onActivity || (() => {});
+    this.onError = onError || (() => {});
     this.onDisconnect = onDisconnect || (() => {});
     this.onOutputTrack = onOutputTrack || (() => {});
     this.exchangeSdp = exchangeSdp || null;
@@ -36,10 +42,13 @@ export class RealtimeTranslator {
 
     pc.ontrack = (event) => {
       this.outputElement.srcObject = event.streams[0];
+      // Minimize the WebRTC playout jitter buffer for lower translation latency.
+      try { this.outputElement.playoutDelayHint = 0; } catch {}
       this.outputElement.play().catch(() => {});
       this.onOutputTrack(event.track, event.streams[0]);
       if (this.monitorElement) {
         this.monitorElement.srcObject = event.streams[0];
+        try { this.monitorElement.playoutDelayHint = 0; } catch {}
         this.monitorElement.play().catch(() => {});
       }
     };
@@ -58,8 +67,12 @@ export class RealtimeTranslator {
     dc.onmessage = (message) => {
       try {
         const event = JSON.parse(message.data);
+        if (event.type === "error") {
+          this.onError?.(event.error?.message || "Unknown realtime error");
+        }
         if (event.type === "session.output_transcript.delta") {
           this.translatedBuffer += event.delta || "";
+          this.onActivity();
         }
         if (event.type === "session.output_transcript.done") {
           const translated = (event.transcript || this.translatedBuffer).trim();
@@ -83,7 +96,7 @@ export class RealtimeTranslator {
           audio: {
             input: {
               transcription: { model: "gpt-realtime-whisper" },
-              noise_reduction: { type: "near_field" }
+              noise_reduction: { type: this.noiseReduction }
             },
             output: { language: this.targetLanguage }
           }

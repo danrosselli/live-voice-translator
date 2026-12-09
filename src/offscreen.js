@@ -186,6 +186,28 @@ async function applySink(element, deviceId) {
   if (deviceId && deviceId !== "default" && "setSinkId" in element) await element.setSinkId(deviceId);
 }
 
+// The product translates every direction: neither the user nor the remote
+// participant should hear the original voice. The captured tab's own playback
+// is muted for the session (restored on stop) so only the translated audio
+// reaches the listener. In notes/transcript modes no translation is played,
+// so the tab keeps its normal audio.
+let mutedCaptureTabId = null;
+
+async function muteCaptureTab(tabId) {
+  if (!tabId) return;
+  try {
+    await chrome.tabs.update(tabId, { muted: true });
+    mutedCaptureTabId = tabId;
+  } catch {}
+}
+
+async function unmuteCaptureTab() {
+  const tabId = mutedCaptureTabId;
+  mutedCaptureTabId = null;
+  if (!tabId) return;
+  await chrome.tabs.update(tabId, { muted: false }).catch(() => {});
+}
+
 function clearLifecycleTimers() {
   clearTimeout(sessionTimer);
   clearTimeout(reconnectTimer);
@@ -251,6 +273,7 @@ async function stop({ reason = "user", notify = false, error = "", persist = tru
   state = { ...state, active: false };
   incomingTranslator?.close();
   outgoingTranslator?.close();
+  await unmuteCaptureTab();
   microphoneStream?.getTracks().forEach((track) => track.stop());
   if (!reusableTabStream) tabStream?.getTracks().forEach((track) => track.stop());
   incomingTranslator = outgoingTranslator = microphoneStream = tabStream = null;
@@ -286,6 +309,8 @@ function translatorOptions(settings, mode, outgoing) {
     // Two destinations: the incoming session translates into the language you
     // hear; the outgoing session translates into the participant's language.
     targetLanguage: outgoing ? settings.outgoingLanguage : settings.targetLanguage,
+    noiseReduction: outgoing ? "near" : "far",
+    onError: (message) => { if (state.active) state = { ...state, error: message }; },
     onTranscript: ({ source, translated }) => {
       // gpt-realtime-translate delivers two transcripts: the original speech
       // (auto-detected language) and the translation into the target language.
@@ -355,6 +380,7 @@ async function start(suppliedSettings = {}) {
     tabStream = await takePreparedCapture(settings.captureTabId);
     if (mode.notes && settings.speakerDiarization) startSpeakerRecording(tabStream);
     tabStream.getTracks().forEach((track) => { track.onended = () => { if (state.active) stop({ reason: "tab_closed", notify: true }); }; });
+    if (mode.audio) await muteCaptureTab(settings.captureTabId);
     await applySink(outgoingOutput, settings.outgoingDeviceId);
     await applySink(incomingOutput, settings.incomingDeviceId);
     await applySink(outgoingMonitor, settings.incomingDeviceId);
@@ -377,6 +403,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.target !== "offscreen") return false;
   if (message.type === "GET_STATUS") {
     sendResponse({ ok: true, state, liveTranscript: liveTranscript.slice(-16), preparedTabId: preparedCapture?.tabId || null });
+    return false;
+  }
+  if (message.type === "OUTGOING_ERROR") {
+    if (state.active && message.message) state = { ...state, error: message.message };
+    sendResponse({ ok: true });
     return false;
   }
   if (message.type === "ADD_OUTGOING_TRANSCRIPT") {

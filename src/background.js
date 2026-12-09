@@ -129,6 +129,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "CONFERENCE_OUTGOING_ERROR") {
+    if (sender.tab?.id !== activeConferenceTabId) return false;
+    chrome.runtime.sendMessage({ target: "offscreen", type: "OUTGOING_ERROR", message: message.message }).catch(() => {});
+    return false;
+  }
+
   if (message.type === "CONFERENCE_OUTGOING_TRANSCRIPT") {
     if (sender.tab?.id !== activeConferenceTabId) return false;
     chrome.runtime.sendMessage({ target: "offscreen", type: "ADD_OUTGOING_TRANSCRIPT", text: message.text, language: message.language }).catch(() => {});
@@ -170,8 +176,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const outgoing = await chrome.tabs.sendMessage(tab.id, {
           type: "CONFERENCE_START_OUTGOING",
           settings: {
-            targetLanguage: settings.outgoingLanguage,
-            originalVoice: settings.originalVoice
+            targetLanguage: settings.outgoingLanguage
           }
         });
         if (!outgoing?.ok) throw new Error(outgoing?.error || "CONFERENCE_WEBRTC_ROUTE_FAILED");

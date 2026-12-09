@@ -18,14 +18,11 @@ assert.equal(contentSource.includes("apiKey"), false, "the page-side translator 
 assert.match(offscreen, /!settings\.webRtcOutgoing/, "offscreen must not create a second outgoing microphone translator");
 assert.equal(background.includes("conferenceCable"), false, "browser conferences must not require a virtual audio cable");
 
-// gpt-realtime-translate migration: the outgoing route ducks the original
-// microphone instead of muting it, because the model stays silent for speech
-// already in the target language.
-assert.match(contentSource, /originalVoice/, "the original-voice mode must be configurable (translation-only or duck)");
-assert.match(contentSource, /DUCK_ACTIVE_VOLUME/, "the outgoing route must suppress the original voice while the translation plays");
-assert.match(contentSource, /createAnalyser/, "ducking must follow the translated audio level (sidechain), not a static volume");
-assert.match(contentSource, /DUCK_IDLE_VOLUME/, "the original voice must pass through when the model is silent (mixed-language speech)");
-assert.match(contentSource, /live-voice-mixed-output/, "the meeting must receive a mixed track (ducked mic + translation)");
+// gpt-realtime-translate migration: only the translated voice reaches the
+// meeting — the original microphone is replaced, never mixed or ducked.
+assert.match(contentSource, /live-voice:translated-track/, "the meeting must receive the translated audio track");
+assert.equal(contentSource.includes("createGain"), false, "the outgoing route must send only the translated voice (no ducking mix)");
+assert.equal(contentSource.includes("originalVoice"), false, "the original-voice option was removed; only the translation is sent");
 assert.match(contentSource, /targetLanguage: settings\.targetLanguage/, "the page-side translator must configure only the target language");
 assert.equal(contentSource.includes("outgoingVoice"), false, "voice selection is removed with gpt-realtime-translate");
 assert.equal(contentSource.includes("sourceLanguage"), false, "source language selection is removed with gpt-realtime-translate");
@@ -55,12 +52,9 @@ class FakePeerConnection {
 const listeners = new Map();
 let destinationCount = 0;
 const translatedTrack = new FakeTrack("translated");
-const mixedTrack = new FakeTrack("mixed");
 const document = {
   getElementById(id) {
-    if (id === "translated-output") return { srcObject: { getAudioTracks: () => [translatedTrack] } };
-    if (id === "live-voice-mixed-output") return { srcObject: { getAudioTracks: () => [mixedTrack] } };
-    return null;
+    return id === "live-voice-translated-output" ? { srcObject: { getAudioTracks: () => [translatedTrack] } } : null;
   }
 };
 const window = {
@@ -85,11 +79,11 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 window.dispatchEvent(new FakeEvent("live-voice:activate"));
 await flush();
-assert.match(sender.track.name, /^silence/, "activation must mute the original language before the mixed track is ready");
+assert.match(sender.track.name, /^silence/, "activation must mute the original language before the translated track is ready");
 
-window.dispatchEvent(new FakeEvent("live-voice:translated-track", { detail: { elementId: "live-voice-mixed-output" } }));
+window.dispatchEvent(new FakeEvent("live-voice:translated-track", { detail: { elementId: "live-voice-translated-output" } }));
 await flush();
-assert.equal(sender.track, mixedTrack, "the conference must send the ducked mix of microphone and translated audio");
+assert.equal(sender.track, translatedTrack, "the conference must send the translated OpenAI audio track");
 
 window.dispatchEvent(new FakeEvent("live-voice:deactivate"));
 await flush();
