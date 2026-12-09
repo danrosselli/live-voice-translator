@@ -4,6 +4,10 @@
 > pelo modelo dedicado de tradução `gpt-realtime-translate` da OpenAI.
 >
 > Referência: [Build Live Translation Apps with gpt-realtime-translate](https://developers.openai.com/cookbook/examples/voice_solutions/realtime_translation_guide)
+>
+> **Próximo candidato avaliado:** [Soniox — avaliação como alternativa](soniox-evaluation.md)
+> (tradução bidirecional nativa, glossários, custo menor; exige transporte
+> WebSocket/PCM e pipeline de TTS para a voz traduzida).
 
 ## 1. Decisão
 
